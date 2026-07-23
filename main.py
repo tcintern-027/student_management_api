@@ -1,22 +1,28 @@
 from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
-from database import SessionLocal, create_tables
 import models
 import schemas
 
+from auth import (
+    hash_password,
+    verify_password,
+    create_access_token
+)
+
+from dependencies import (
+    get_db,
+    get_current_user
+)
+
+from database import create_tables
+
+
 app = FastAPI()
 
+
 create_tables()
-
-
-# Database session dependency
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 @app.get("/")
@@ -26,7 +32,88 @@ def home():
     }
 
 
-# Create Student
+# ---------------------------
+# User Signup
+# ---------------------------
+
+@app.post(
+    "/signup",
+    status_code=status.HTTP_201_CREATED
+)
+def signup(
+    user: schemas.UserCreate,
+    db: Session = Depends(get_db)
+):
+
+    existing_user = db.query(models.User).filter(
+        models.User.email == user.email
+    ).first()
+
+    if existing_user:
+        raise HTTPException(
+            status_code=400,
+            detail="Email already registered"
+        )
+
+    new_user = models.User(
+        email=user.email,
+        hashed_password=hash_password(user.password)
+    )
+
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    return {
+        "message": "User created successfully"
+    }
+
+
+# ---------------------------
+# User Login
+# ---------------------------
+
+@app.post("/login")
+def login(
+    user: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db)
+):
+
+    db_user = db.query(models.User).filter(
+        models.User.email == user.username
+    ).first()
+
+    if not db_user:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid credentials"
+        )
+
+    if not verify_password(
+        user.password,
+        db_user.hashed_password
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid credentials"
+        )
+
+    token = create_access_token(
+        {
+            "user_id": db_user.id
+        }
+    )
+
+    return {
+        "access_token": token,
+        "token_type": "bearer"
+    }
+
+
+# ---------------------------
+# Create Student (Protected)
+# ---------------------------
+
 @app.post(
     "/students",
     response_model=schemas.StudentResponse,
@@ -34,23 +121,15 @@ def home():
 )
 def create_student(
     student: schemas.StudentCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
 ):
-    existing_student = db.query(models.Student).filter(
-        models.Student.id == student.id
-    ).first()
-
-    if existing_student:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Student ID already exists"
-        )
 
     new_student = models.Student(
-        id=student.id,
         name=student.name,
         age=student.age,
-        department=student.department
+        department=student.department,
+        user_id=current_user.id
     )
 
     db.add(new_student)
@@ -60,57 +139,85 @@ def create_student(
     return new_student
 
 
-# Get All Students
+# ---------------------------
+# Get All Students (Protected)
+# ---------------------------
+
 @app.get(
     "/students",
     response_model=list[schemas.StudentResponse]
 )
-def get_students(db: Session = Depends(get_db)):
-    return db.query(models.Student).all()
+def get_students(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+
+    students = db.query(models.Student).filter(
+        models.Student.user_id == current_user.id
+    ).all()
+
+    return students
 
 
-# Get Student By ID
+# ---------------------------
+# Get Student By ID (Protected)
+# ---------------------------
+
 @app.get(
     "/students/{student_id}",
     response_model=schemas.StudentResponse
 )
-def get_student(student_id: int, db: Session = Depends(get_db)):
+def get_student(
+    student_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+
     student = db.query(models.Student).filter(
-        models.Student.id == student_id
+        models.Student.id == student_id,
+        models.Student.user_id == current_user.id
     ).first()
 
     if not student:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=404,
             detail="Student not found"
         )
 
     return student
 
 
-# Update Student
+# ---------------------------
+# Update Student (Protected)
+# ---------------------------
+
 @app.put(
     "/students/{student_id}",
     response_model=schemas.StudentResponse
 )
 def update_student(
     student_id: int,
-    updated_student: schemas.StudentCreate,
-    db: Session = Depends(get_db)
+    student_data: schemas.StudentCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
 ):
+
     student = db.query(models.Student).filter(
-        models.Student.id == student_id
+        models.Student.id == student_id,
+        models.Student.user_id == current_user.id
     ).first()
 
     if not student:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=404,
             detail="Student not found"
         )
 
-    student.name = updated_student.name
-    student.age = updated_student.age
-    student.department = updated_student.department
+
+    student.name = student_data.name
+    student.age = student_data.age
+    student.department = student_data.department
+
 
     db.commit()
     db.refresh(student)
@@ -118,28 +225,51 @@ def update_student(
     return student
 
 
-# Delete Student
-@app.delete(
-    "/students/{student_id}",
-    status_code=status.HTTP_200_OK
-)
+
+# ---------------------------
+# Delete Student (Protected)
+# ---------------------------
+
+@app.delete("/students/{student_id}")
 def delete_student(
     student_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
 ):
+
     student = db.query(models.Student).filter(
-        models.Student.id == student_id
+        models.Student.id == student_id,
+        models.Student.user_id == current_user.id
     ).first()
+
 
     if not student:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=404,
             detail="Student not found"
         )
+
 
     db.delete(student)
     db.commit()
 
+
     return {
         "message": "Student deleted successfully"
+    }
+
+
+
+# ---------------------------
+# Get Current User
+# ---------------------------
+
+@app.get("/profile")
+def profile(
+    current_user: models.User = Depends(get_current_user)
+):
+
+    return {
+        "id": current_user.id,
+        "email": current_user.email
     }

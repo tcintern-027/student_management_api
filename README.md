@@ -1,77 +1,108 @@
 # Student Management API
 
-A RESTful Student Management API built with **FastAPI**, **SQLAlchemy**, and **SQLite**.
+A RESTful Student Management API built with **FastAPI**, **SQLAlchemy**, **SQLite**, and **JWT Authentication**.
 
-This project demonstrates building a database-backed API with CRUD operations, request validation using Pydantic, error handling, and modular project organization.
+This project started as an in-memory CRUD API and was later upgraded with database persistence and authentication features.
 
-## Features
-
-- Create students
-- Retrieve all students
-- Retrieve a single student by ID
-- Update student information
-- Delete students
-- SQLite database integration
-- SQLAlchemy ORM
-- Pydantic request validation
-- Duplicate student ID validation
-- Automatic creation timestamp
-- Proper HTTP status codes
-- Error handling using HTTPException
-- Interactive Swagger API documentation
+The API supports student management operations with secure user authentication, password hashing, JWT-based authorization, Pydantic validation, and modular project structure.
 
 ---
 
-## Tech Stack
+# Features
+
+## Student Management
+
+- Create student
+- Retrieve all students
+- Retrieve single student by ID
+- Update student
+- Delete student
+- SQLite database integration
+- SQLAlchemy ORM
+- Automatic created timestamp
+- Associate students with logged-in users
+
+## Authentication
+
+- User signup
+- User login
+- Password hashing using Passlib
+- JWT token generation
+- Protected routes
+- Authentication dependencies
+- Token-based authorization
+
+## Validation and Error Handling
+
+- Pydantic request validation
+- Duplicate email validation
+- HTTPException handling
+- Proper HTTP status codes
+- Unauthorized access handling
+
+---
+
+# Tech Stack
 
 - Python
 - FastAPI
 - SQLAlchemy
 - SQLite
 - Pydantic
+- Passlib
+- JWT
 - Uvicorn
 
 ---
 
-## Project Structure
+# Project Structure
 
 ```
 student-management-api/
 
 │
-├── main.py              # FastAPI routes and API logic
+├── main.py              # FastAPI routes and application logic
 ├── database.py          # Database connection and session management
 ├── models.py            # SQLAlchemy database models
 ├── schemas.py           # Pydantic validation schemas
+├── auth.py              # Password hashing and JWT functions
+├── dependencies.py      # Authentication dependencies
 ├── requirements.txt     # Project dependencies
 ├── README.md            # Documentation
 ├── .gitignore           # Ignored files
+├── students.db          # SQLite database
 └── venv/                # Virtual environment
 ```
 
 ---
 
-## Installation
+# Installation
 
-### Clone Repository
+## Clone Repository
 
 ```bash
 git clone <repository-url>
 ```
 
-### Navigate to Project
+---
 
-```bash
+## Navigate to Project Folder
+
+```powershell
 cd "Task 4 student-management-api"
 ```
 
-### Create Virtual Environment
+---
 
-```bash
+## Create Virtual Environment
+
+```powershell
 python -m venv venv
 ```
 
-### Activate Virtual Environment
+---
+
+## Activate Virtual Environment
 
 Windows PowerShell:
 
@@ -79,23 +110,25 @@ Windows PowerShell:
 .\venv\Scripts\Activate
 ```
 
-### Install Dependencies
+---
 
-```bash
+## Install Dependencies
+
+```powershell
 pip install -r requirements.txt
 ```
 
 ---
 
-## Running the Application
+# Run Application
 
-Start the FastAPI server:
+Start FastAPI server:
 
-```bash
+```powershell
 uvicorn main:app --reload
 ```
 
-The API will run at:
+Application will run at:
 
 ```
 http://127.0.0.1:8000
@@ -103,7 +136,7 @@ http://127.0.0.1:8000
 
 ---
 
-## API Documentation
+# API Documentation
 
 Swagger UI:
 
@@ -119,34 +152,122 @@ http://127.0.0.1:8000/redoc
 
 ---
 
-# API Endpoints
+# Authentication Flow
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/` | Welcome message |
-| POST | `/students` | Create a student |
-| GET | `/students` | Retrieve all students |
-| GET | `/students/{id}` | Retrieve student by ID |
-| PUT | `/students/{id}` | Update student |
-| DELETE | `/students/{id}` | Delete student |
+## Signup
+
+Create a new user.
+
+Endpoint:
+
+```
+POST /signup
+```
+
+Request:
+
+```json
+{
+  "email": "zarwan@example.com",
+  "password": "123456"
+}
+```
+
+Response:
+
+```json
+{
+  "message": "User created successfully"
+}
+```
 
 ---
 
-# Example Request
+## Login
+
+Login user and generate JWT token.
+
+Endpoint:
+
+```
+POST /login
+```
+
+Login requires:
+
+```
+username = email
+password = password
+```
+
+Example:
+
+```
+username: zarwan@example.com
+password: 123456
+```
+
+Response:
+
+```json
+{
+  "access_token": "jwt_token",
+  "token_type": "bearer"
+}
+```
+
+---
+
+# Using Protected Routes
+
+Protected endpoints require JWT authentication.
+
+Steps:
+
+1. Open Swagger documentation
+
+```
+http://127.0.0.1:8000/docs
+```
+
+2. Click the 🔒 Authorize button
+
+3. Enter login credentials
+
+4. Swagger automatically sends the JWT token with requests
+
+---
+
+# API Endpoints
+
+| Method | Endpoint | Authentication | Description |
+|---|---|---|---|
+| GET | `/` | No | Welcome message |
+| POST | `/signup` | No | Register user |
+| POST | `/login` | No | Login user |
+| POST | `/students` | Yes | Create student |
+| GET | `/students` | Yes | Get all students |
+| GET | `/students/{id}` | Yes | Get student by ID |
+| PUT | `/students/{id}` | Yes | Update student |
+| DELETE | `/students/{id}` | Yes | Delete student |
+| GET | `/profile` | Yes | Get current user profile |
+
+---
+
+# Example Student Request
 
 ## Create Student
 
-POST:
+Endpoint:
 
 ```
-/students
+POST /students
 ```
 
 Request Body:
 
 ```json
 {
-  "id": 1,
   "name": "Zarwan Zahid",
   "age": 22,
   "department": "Computer Science"
@@ -161,7 +282,8 @@ Response:
   "name": "Zarwan Zahid",
   "age": 22,
   "department": "Computer Science",
-  "created_at": "2026-07-23T10:00:00"
+  "created_at": "2026-07-23T10:00:00",
+  "user_id": 1
 }
 ```
 
@@ -171,7 +293,7 @@ Response:
 
 The application uses SQLite for persistent data storage.
 
-Database flow:
+Database architecture:
 
 ```
 FastAPI
@@ -183,34 +305,132 @@ SQLAlchemy ORM
 SQLite Database
 ```
 
-The database file is created automatically when the application starts.
+The database is automatically created when the application starts.
+
+---
+
+# Authentication Security
+
+## Password Hashing
+
+Passwords are never stored directly.
+
+Flow:
+
+```
+User Password
+        |
+        |
+Password Hashing
+        |
+        |
+Database Storage
+```
+
+---
+
+## JWT Authentication
+
+Authentication flow:
+
+```
+User Login
+
+     ↓
+
+Verify Email and Password
+
+     ↓
+
+Generate JWT Token
+
+     ↓
+
+Access Protected Routes
+```
 
 ---
 
 # Validation
 
-The API validates incoming requests using Pydantic models.
+Input validation is handled using Pydantic.
 
 Validation includes:
 
 - Required fields
 - Correct data types
-- Duplicate student ID checking
+- Email validation
+- Password validation
+- Request body validation
 
 ---
 
 # HTTP Status Codes
 
 | Status Code | Description |
-|-------------|-------------|
+|---|---|
 | 200 | Successful request |
-| 201 | Student created successfully |
-| 400 | Duplicate student ID |
-| 404 | Student not found |
+| 201 | Resource created successfully |
+| 400 | Bad request |
+| 401 | Unauthorized |
+| 404 | Resource not found |
 | 422 | Validation error |
 
 ---
 
-## Author
+# Requirements
+
+Update dependencies:
+
+```powershell
+pip freeze > requirements.txt
+```
+
+---
+
+# Git Commands
+
+Initialize repository:
+
+```powershell
+git init
+```
+
+Add files:
+
+```powershell
+git add .
+```
+
+Commit:
+
+```powershell
+git commit -m "Added JWT authentication and protected student routes"
+```
+
+Add remote repository:
+
+```powershell
+git remote add origin https://github.com/<username>/<repository-name>.git
+```
+
+Push:
+
+```powershell
+git branch -M main
+git push -u origin main
+```
+
+Future updates:
+
+```powershell
+git add .
+git commit -m "Updated student management API"
+git push
+```
+
+---
+
+# Author
 
 **Zarwan Zahid**
