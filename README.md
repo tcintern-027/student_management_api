@@ -1,126 +1,215 @@
 # Student Management API
 
-A simple RESTful Student Management API built with **FastAPI**. This project demonstrates the fundamentals of building APIs using FastAPI, including routing, path parameters, request and response models, input validation with Pydantic, and appropriate HTTP status codes.
+A RESTful Student Management API built with **FastAPI**, **SQLAlchemy**, and **SQLite**.
+
+This project demonstrates building a database-backed API with CRUD operations, request validation using Pydantic, error handling, and modular project organization.
 
 ## Features
 
-* Retrieve all students
-* Retrieve a student by ID
-* Add a new student
-* Update an existing student
-* Delete a student
-* Request validation using Pydantic
-* Proper HTTP status codes
-* Interactive API documentation with Swagger UI
+- Create students
+- Retrieve all students
+- Retrieve a single student by ID
+- Update student information
+- Delete students
+- SQLite database integration
+- SQLAlchemy ORM
+- Pydantic request validation
+- Duplicate student ID validation
+- Automatic creation timestamp
+- Proper HTTP status codes
+- Error handling using HTTPException
+- Interactive Swagger API documentation
+
+---
 
 ## Tech Stack
 
-* Python
-* FastAPI
-* Uvicorn
-* Pydantic
+- Python
+- FastAPI
+- SQLAlchemy
+- SQLite
+- Pydantic
+- Uvicorn
+
+---
 
 ## Project Structure
 
-```text
-student-management-api/
-│── venv/
-│── main.py
-│── requirements.txt
-│── README.md
-└── .gitignore
 ```
+student-management-api/
+
+│
+├── main.py              # FastAPI routes and API logic
+├── database.py          # Database connection and session management
+├── models.py            # SQLAlchemy database models
+├── schemas.py           # Pydantic validation schemas
+├── requirements.txt     # Project dependencies
+├── README.md            # Documentation
+├── .gitignore           # Ignored files
+└── venv/                # Virtual environment
+```
+
+---
 
 ## Installation
 
-1. Clone the repository:
+### Clone Repository
 
 ```bash
 git clone <repository-url>
 ```
 
-2. Navigate to the project directory:
+### Navigate to Project
 
 ```bash
-cd student-management-api
+cd "Task 4 student-management-api"
 ```
 
-3. Create a virtual environment:
+### Create Virtual Environment
 
 ```bash
 python -m venv venv
 ```
 
-4. Activate the virtual environment.
+### Activate Virtual Environment
 
-**Windows (PowerShell)**
+Windows PowerShell:
 
 ```powershell
 .\venv\Scripts\Activate
 ```
 
-**Windows (Command Prompt)**
-
-```cmd
-venv\Scripts\activate
-```
-
-5. Install the dependencies:
+### Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
+---
+
 ## Running the Application
 
-Start the development server:
+Start the FastAPI server:
 
 ```bash
 uvicorn main:app --reload
 ```
 
-The API will be available at:
+The API will run at:
 
 ```
 http://127.0.0.1:8000
 ```
 
+---
+
 ## API Documentation
 
-FastAPI automatically generates interactive documentation.
+Swagger UI:
 
-* Swagger UI: `http://127.0.0.1:8000/docs`
-* ReDoc: `http://127.0.0.1:8000/redoc`
+```
+http://127.0.0.1:8000/docs
+```
 
-## API Endpoints
+ReDoc:
 
-| Method | Endpoint         | Description                |
-| ------ | ---------------- | -------------------------- |
-| GET    | `/`              | Welcome message            |
-| GET    | `/students`      | Retrieve all students      |
-| GET    | `/students/{id}` | Retrieve a student by ID   |
-| POST   | `/students`      | Add a new student          |
-| PUT    | `/students/{id}` | Update an existing student |
-| DELETE | `/students/{id}` | Delete a student           |
+```
+http://127.0.0.1:8000/redoc
+```
 
-## Example Request
+---
 
-### POST `/students`
+# API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/` | Welcome message |
+| POST | `/students` | Create a student |
+| GET | `/students` | Retrieve all students |
+| GET | `/students/{id}` | Retrieve student by ID |
+| PUT | `/students/{id}` | Update student |
+| DELETE | `/students/{id}` | Delete student |
+
+---
+
+# Example Request
+
+## Create Student
+
+POST:
+
+```
+/students
+```
+
+Request Body:
 
 ```json
 {
-  "id": 3,
-  "name": "Ahmed",
+  "id": 1,
+  "name": "Zarwan Zahid",
   "age": 22,
-  "department": "Information Technology"
+  "department": "Computer Science"
 }
 ```
 
-## HTTP Status Codes
+Response:
 
-* **200 OK** – Request completed successfully
-* **201 Created** – Student created successfully
-* **404 Not Found** – Student not found
+```json
+{
+  "id": 1,
+  "name": "Zarwan Zahid",
+  "age": 22,
+  "department": "Computer Science",
+  "created_at": "2026-07-23T10:00:00"
+}
+```
+
+---
+
+# Database
+
+The application uses SQLite for persistent data storage.
+
+Database flow:
+
+```
+FastAPI
+   |
+   |
+SQLAlchemy ORM
+   |
+   |
+SQLite Database
+```
+
+The database file is created automatically when the application starts.
+
+---
+
+# Validation
+
+The API validates incoming requests using Pydantic models.
+
+Validation includes:
+
+- Required fields
+- Correct data types
+- Duplicate student ID checking
+
+---
+
+# HTTP Status Codes
+
+| Status Code | Description |
+|-------------|-------------|
+| 200 | Successful request |
+| 201 | Student created successfully |
+| 400 | Duplicate student ID |
+| 404 | Student not found |
+| 422 | Validation error |
+
+---
 
 ## Author
 
