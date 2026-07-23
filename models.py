@@ -1,8 +1,14 @@
-from pydantic import BaseModel, Field
+from sqlalchemy import Column, Integer, String, DateTime
+from datetime import datetime
+
+from database import Base
 
 
-class Student(BaseModel):
-    id: int
-    name: str = Field(min_length=2, max_length=50)
-    age: int = Field(gt=0, lt=100)
-    department: str
+class Student(Base):
+    __tablename__ = "students"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    age = Column(Integer, nullable=False)
+    department = Column(String, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)

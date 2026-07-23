@@ -1,75 +1,145 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from fastapi import FastAPI, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from database import SessionLocal, create_tables
+import models
+import schemas
 
 app = FastAPI()
 
-
-class Student(BaseModel):
-    id: int
-    name: str
-    age: int
-    department: str
+create_tables()
 
 
-students = [
-    {
-        "id": 1,
-        "name": "Ali",
-        "age": 20,
-        "department": "Computer Science"
-    },
-    {
-        "id": 2,
-        "name": "Sara",
-        "age": 21,
-        "department": "Software Engineering"
-    }
-]
+# Database session dependency
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 @app.get("/")
 def home():
-    return {"message": "Welcome to Student Management API"}
-
-
-@app.get("/students")
-def get_students():
-    return students
-
-
-@app.get("/students/{id}")
-def get_student(id: int):
-    for student in students:
-        if student["id"] == id:
-            return student
-    raise HTTPException(status_code=404, detail="Student not found")
-
-
-@app.post("/students", status_code=201)
-def add_student(student: Student):
-    students.append(student.model_dump())
     return {
-        "message": "Student added successfully",
-        "student": student
+        "message": "Welcome to Student Management API"
     }
 
 
-@app.put("/students/{id}")
-def update_student(id: int, updated_student: Student):
-    for index, student in enumerate(students):
-        if student["id"] == id:
-            students[index] = updated_student.model_dump()
-            return {
-                "message": "Student updated successfully",
-                "student": updated_student
-            }
-    raise HTTPException(status_code=404, detail="Student not found")
+# Create Student
+@app.post(
+    "/students",
+    response_model=schemas.StudentResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def create_student(
+    student: schemas.StudentCreate,
+    db: Session = Depends(get_db)
+):
+    existing_student = db.query(models.Student).filter(
+        models.Student.id == student.id
+    ).first()
+
+    if existing_student:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Student ID already exists"
+        )
+
+    new_student = models.Student(
+        id=student.id,
+        name=student.name,
+        age=student.age,
+        department=student.department
+    )
+
+    db.add(new_student)
+    db.commit()
+    db.refresh(new_student)
+
+    return new_student
 
 
-@app.delete("/students/{id}")
-def delete_student(id: int):
-    for student in students:
-        if student["id"] == id:
-            students.remove(student)
-            return {"message": "Student deleted successfully"}
-    raise HTTPException(status_code=404, detail="Student not found")
+# Get All Students
+@app.get(
+    "/students",
+    response_model=list[schemas.StudentResponse]
+)
+def get_students(db: Session = Depends(get_db)):
+    return db.query(models.Student).all()
+
+
+# Get Student By ID
+@app.get(
+    "/students/{student_id}",
+    response_model=schemas.StudentResponse
+)
+def get_student(student_id: int, db: Session = Depends(get_db)):
+    student = db.query(models.Student).filter(
+        models.Student.id == student_id
+    ).first()
+
+    if not student:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
+    return student
+
+
+# Update Student
+@app.put(
+    "/students/{student_id}",
+    response_model=schemas.StudentResponse
+)
+def update_student(
+    student_id: int,
+    updated_student: schemas.StudentCreate,
+    db: Session = Depends(get_db)
+):
+    student = db.query(models.Student).filter(
+        models.Student.id == student_id
+    ).first()
+
+    if not student:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
+    student.name = updated_student.name
+    student.age = updated_student.age
+    student.department = updated_student.department
+
+    db.commit()
+    db.refresh(student)
+
+    return student
+
+
+# Delete Student
+@app.delete(
+    "/students/{student_id}",
+    status_code=status.HTTP_200_OK
+)
+def delete_student(
+    student_id: int,
+    db: Session = Depends(get_db)
+):
+    student = db.query(models.Student).filter(
+        models.Student.id == student_id
+    ).first()
+
+    if not student:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
+    db.delete(student)
+    db.commit()
+
+    return {
+        "message": "Student deleted successfully"
+    }
