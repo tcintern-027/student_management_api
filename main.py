@@ -282,17 +282,31 @@ def profile(
 @app.post("/chat")
 def chat(
     request: schemas.ChatRequest,
+    db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
 
     try:
 
-        response = get_ai_response(
+        ai_response = get_ai_response(
             request.prompt
         )
 
+
+        chat_record = models.ChatHistory(
+            prompt=request.prompt,
+            response=ai_response,
+            user_id=current_user.id
+        )
+
+
+        db.add(chat_record)
+        db.commit()
+        db.refresh(chat_record)
+
+
         return {
-            "response": response
+            "response": ai_response
         }
 
 
@@ -302,3 +316,20 @@ def chat(
             status_code=500,
             detail=f"AI service error: {str(e)}"
         )
+
+# ---------------------------
+# Chat History
+# ---------------------------
+
+@app.get("/chat/history")
+def chat_history(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+
+    chats = db.query(models.ChatHistory).filter(
+        models.ChatHistory.user_id == current_user.id
+    ).all()
+
+
+    return chats
