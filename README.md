@@ -1,10 +1,14 @@
-# Student Management API
+# Student Management API + AI Chat API
 
-A RESTful Student Management API built with **FastAPI**, **SQLAlchemy**, **SQLite**, and **JWT Authentication**.
+A RESTful API built with **FastAPI**, **SQLAlchemy**, **SQLite**, **JWT Authentication**, and **Groq LLM API integration**.
 
-This project started as an in-memory CRUD API and was later upgraded with database persistence and authentication features.
+The project started as a basic Student Management CRUD API and was upgraded with:
 
-The API supports student management operations with secure user authentication, password hashing, JWT-based authorization, Pydantic validation, and modular project structure.
+* Database persistence
+* User authentication
+* JWT authorization
+* Protected routes
+* AI-powered chat endpoint using LLM API
 
 ---
 
@@ -12,46 +16,52 @@ The API supports student management operations with secure user authentication, 
 
 ## Student Management
 
-- Create student
-- Retrieve all students
-- Retrieve single student by ID
-- Update student
-- Delete student
-- SQLite database integration
-- SQLAlchemy ORM
-- Automatic created timestamp
-- Associate students with logged-in users
+* Create student
+* Retrieve all students
+* Retrieve student by ID
+* Update student information
+* Delete student
+* SQLite database integration
+* SQLAlchemy ORM
+* Automatic timestamps
+* User-specific student records
+
+---
 
 ## Authentication
 
-- User signup
-- User login
-- Password hashing using Passlib
-- JWT token generation
-- Protected routes
-- Authentication dependencies
-- Token-based authorization
+* User signup
+* User login
+* Password hashing
+* JWT token generation
+* Protected API routes
+* Current user profile endpoint
 
-## Validation and Error Handling
+---
 
-- Pydantic request validation
-- Duplicate email validation
-- HTTPException handling
-- Proper HTTP status codes
-- Unauthorized access handling
+## AI Chat API
+
+* AI-powered `/chat` endpoint
+* Accept user prompts
+* Send prompts to Groq LLM API
+* Generate AI responses using Llama model
+* Secure API key handling using environment variables
+* Error handling for AI service failures
 
 ---
 
 # Tech Stack
 
-- Python
-- FastAPI
-- SQLAlchemy
-- SQLite
-- Pydantic
-- Passlib
-- JWT
-- Uvicorn
+* Python
+* FastAPI
+* SQLAlchemy
+* SQLite
+* Pydantic
+* JWT
+* Passlib
+* Groq API
+* Llama 3.3 70B
+* Uvicorn
 
 ---
 
@@ -61,58 +71,51 @@ The API supports student management operations with secure user authentication, 
 student-management-api/
 
 │
-├── main.py              # FastAPI routes and application logic
-├── database.py          # Database connection and session management
-├── models.py            # SQLAlchemy database models
-├── schemas.py           # Pydantic validation schemas
-├── auth.py              # Password hashing and JWT functions
+├── main.py              # FastAPI routes
+├── ai.py                # Groq LLM integration
+├── auth.py              # JWT and password functions
 ├── dependencies.py      # Authentication dependencies
-├── requirements.txt     # Project dependencies
-├── README.md            # Documentation
-├── .gitignore           # Ignored files
-├── students.db          # SQLite database
-└── venv/                # Virtual environment
+├── models.py            # Database models
+├── schemas.py           # Pydantic schemas
+├── database.py          # Database configuration
+├── requirements.txt     # Dependencies
+├── .env                 # API keys
+├── .gitignore
+├── README.md
+└── venv/
 ```
 
 ---
 
 # Installation
 
-## Clone Repository
+Clone repository:
 
 ```bash
 git clone <repository-url>
 ```
 
----
+Navigate:
 
-## Navigate to Project Folder
-
-```powershell
+```bash
 cd "Task 4 student-management-api"
 ```
 
----
+Create virtual environment:
 
-## Create Virtual Environment
-
-```powershell
+```bash
 python -m venv venv
 ```
 
----
+Activate:
 
-## Activate Virtual Environment
-
-Windows PowerShell:
+Windows:
 
 ```powershell
 .\venv\Scripts\Activate
 ```
 
----
-
-## Install Dependencies
+Install dependencies:
 
 ```powershell
 pip install -r requirements.txt
@@ -120,56 +123,70 @@ pip install -r requirements.txt
 
 ---
 
+# Environment Variables
+
+Create a `.env` file:
+
+```
+GROQ_API_KEY=your_api_key_here
+```
+
+Never upload `.env` to GitHub.
+
+---
+
 # Run Application
 
-Start FastAPI server:
+Start server:
 
 ```powershell
 uvicorn main:app --reload
 ```
 
-Application will run at:
+API:
 
 ```
 http://127.0.0.1:8000
 ```
 
----
-
-# API Documentation
-
-Swagger UI:
+Swagger Documentation:
 
 ```
 http://127.0.0.1:8000/docs
 ```
 
-ReDoc:
+---
 
-```
-http://127.0.0.1:8000/redoc
-```
+# API Endpoints
+
+| Method | Endpoint         | Description      |
+| ------ | ---------------- | ---------------- |
+| GET    | `/`              | Home             |
+| POST   | `/signup`        | Register user    |
+| POST   | `/login`         | Login user       |
+| POST   | `/students`      | Create student   |
+| GET    | `/students`      | Get all students |
+| GET    | `/students/{id}` | Get student      |
+| PUT    | `/students/{id}` | Update student   |
+| DELETE | `/students/{id}` | Delete student   |
+| GET    | `/profile`       | Current user     |
+| POST   | `/chat`          | AI Chat endpoint |
 
 ---
 
-# Authentication Flow
-
-## Signup
-
-Create a new user.
+# AI Chat API
 
 Endpoint:
 
 ```
-POST /signup
+POST /chat
 ```
 
 Request:
 
 ```json
 {
-  "email": "zarwan@example.com",
-  "password": "123456"
+  "prompt": "Explain machine learning in simple words"
 }
 ```
 
@@ -177,257 +194,83 @@ Response:
 
 ```json
 {
-  "message": "User created successfully"
+  "response": "Machine learning is..."
 }
 ```
-
----
-
-## Login
-
-Login user and generate JWT token.
-
-Endpoint:
-
-```
-POST /login
-```
-
-Login requires:
-
-```
-username = email
-password = password
-```
-
-Example:
-
-```
-username: zarwan@example.com
-password: 123456
-```
-
-Response:
-
-```json
-{
-  "access_token": "jwt_token",
-  "token_type": "bearer"
-}
-```
-
----
-
-# Using Protected Routes
-
-Protected endpoints require JWT authentication.
-
-Steps:
-
-1. Open Swagger documentation
-
-```
-http://127.0.0.1:8000/docs
-```
-
-2. Click the 🔒 Authorize button
-
-3. Enter login credentials
-
-4. Swagger automatically sends the JWT token with requests
-
----
-
-# API Endpoints
-
-| Method | Endpoint | Authentication | Description |
-|---|---|---|---|
-| GET | `/` | No | Welcome message |
-| POST | `/signup` | No | Register user |
-| POST | `/login` | No | Login user |
-| POST | `/students` | Yes | Create student |
-| GET | `/students` | Yes | Get all students |
-| GET | `/students/{id}` | Yes | Get student by ID |
-| PUT | `/students/{id}` | Yes | Update student |
-| DELETE | `/students/{id}` | Yes | Delete student |
-| GET | `/profile` | Yes | Get current user profile |
-
----
-
-# Example Student Request
-
-## Create Student
-
-Endpoint:
-
-```
-POST /students
-```
-
-Request Body:
-
-```json
-{
-  "name": "Zarwan Zahid",
-  "age": 22,
-  "department": "Computer Science"
-}
-```
-
-Response:
-
-```json
-{
-  "id": 1,
-  "name": "Zarwan Zahid",
-  "age": 22,
-  "department": "Computer Science",
-  "created_at": "2026-07-23T10:00:00",
-  "user_id": 1
-}
-```
-
----
-
-# Database
-
-The application uses SQLite for persistent data storage.
-
-Database architecture:
-
-```
-FastAPI
-   |
-   |
-SQLAlchemy ORM
-   |
-   |
-SQLite Database
-```
-
-The database is automatically created when the application starts.
-
----
-
-# Authentication Security
-
-## Password Hashing
-
-Passwords are never stored directly.
 
 Flow:
 
 ```
-User Password
-        |
-        |
-Password Hashing
-        |
-        |
-Database Storage
+User Prompt
+
+      ↓
+
+FastAPI /chat endpoint
+
+      ↓
+
+ai.py
+
+      ↓
+
+Groq API
+
+      ↓
+
+Llama 3.3 Model
+
+      ↓
+
+AI Response
 ```
 
 ---
 
-## JWT Authentication
-
-Authentication flow:
+# Authentication Flow
 
 ```
-User Login
+User Signup
 
-     ↓
+↓
 
-Verify Email and Password
+Password Hashing
 
-     ↓
+↓
 
-Generate JWT Token
+Database Storage
 
-     ↓
+↓
+
+Login
+
+↓
+
+JWT Token Generated
+
+↓
 
 Access Protected Routes
 ```
 
 ---
 
-# Validation
+# Current Status
 
-Input validation is handled using Pydantic.
+Completed:
 
-Validation includes:
+✅ Student CRUD API
+✅ SQLite Database
+✅ JWT Authentication
+✅ Protected Routes
+✅ Groq LLM Integration
+✅ AI Chat Endpoint
+✅ Secure API Key Management
 
-- Required fields
-- Correct data types
-- Email validation
-- Password validation
-- Request body validation
+Upcoming Improvements:
 
----
-
-# HTTP Status Codes
-
-| Status Code | Description |
-|---|---|
-| 200 | Successful request |
-| 201 | Resource created successfully |
-| 400 | Bad request |
-| 401 | Unauthorized |
-| 404 | Resource not found |
-| 422 | Validation error |
-
----
-
-# Requirements
-
-Update dependencies:
-
-```powershell
-pip freeze > requirements.txt
-```
-
----
-
-# Git Commands
-
-Initialize repository:
-
-```powershell
-git init
-```
-
-Add files:
-
-```powershell
-git add .
-```
-
-Commit:
-
-```powershell
-git commit -m "Added JWT authentication and protected student routes"
-```
-
-Add remote repository:
-
-```powershell
-git remote add origin https://github.com/<username>/<repository-name>.git
-```
-
-Push:
-
-```powershell
-git branch -M main
-git push -u origin main
-```
-
-Future updates:
-
-```powershell
-git add .
-git commit -m "Updated student management API"
-git push
-```
+* Streaming AI responses
+* Conversation history storage
+* React frontend chat interface
 
 ---
 

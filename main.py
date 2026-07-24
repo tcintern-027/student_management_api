@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+from ai import get_ai_response
 
 import models
 import schemas
@@ -273,3 +274,31 @@ def profile(
         "id": current_user.id,
         "email": current_user.email
     }
+
+# ---------------------------
+# AI Chat Endpoint
+# ---------------------------
+
+@app.post("/chat")
+def chat(
+    request: schemas.ChatRequest,
+    current_user: models.User = Depends(get_current_user)
+):
+
+    try:
+
+        response = get_ai_response(
+            request.prompt
+        )
+
+        return {
+            "response": response
+        }
+
+
+    except Exception as e:
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"AI service error: {str(e)}"
+        )
